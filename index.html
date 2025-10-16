@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kruskal-Wallis & Mann-Whitney U Test Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jstat/1.9.6/jstat.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .custom-loader {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: 
+                radial-gradient(farthest-side,#474bff 94%,#0000) top/8px 8px no-repeat,
+                conic-gradient(#0000 30%,#474bff);
+            -webkit-mask: radial-gradient(farthest-side,#0000 calc(100% - 8px),#000 0);
+            animation: l13 1s infinite linear;
+        }
+        @keyframes l13{ 
+            100%{transform: rotate(1turn)}
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-3xl mx-auto bg-white rounded-2xl shadow-lg p-8">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">Non-Parametric Test Calculator</h1>
+            <p class="text-gray-600 mt-2">Upload your data to perform Kruskal-Wallis or Mann-Whitney U tests.</p>
+        </div>
+
+        <div id="uploadContainer" class="bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-blue-500 transition">
+            <input type="file" id="fileInput" class="hidden" accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel">
+            <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <p class="mt-2 text-sm text-gray-600">
+                <span class="font-semibold text-blue-600">Click to upload</span> or drag and drop
+            </p>
+            <p class="text-xs text-gray-500 mt-1">CSV or XLSX (Excel) files</p>
+        </div>
+
+        <div id="configContainer" class="hidden mt-6">
+            <div class="flex justify-between items-center mb-4">
+                <p class="text-gray-700 font-medium">File: <span id="fileName" class="font-normal text-gray-900"></span></p>
+                <button id="toggleTableBtn" class="text-sm text-blue-600 hover:underline focus:outline-none">Show Data</button>
+            </div>
+            
+            <div id="tablePreviewContainer" class="hidden mb-6 max-h-60 overflow-auto border border-gray-200 rounded-lg">
+                <table id="dataTable" class="min-w-full divide-y divide-gray-200">
+                    <!-- Table content will be generated here -->
+                </table>
+            </div>
+            
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Select Test</label>
+                <div class="flex gap-4 p-2 bg-gray-100 rounded-lg">
+                    <label class="flex-1 text-center cursor-pointer">
+                        <input type="radio" name="testType" value="kruskal-wallis" class="sr-only peer" checked>
+                        <div class="p-2 rounded-md peer-checked:bg-blue-600 peer-checked:text-white transition-colors duration-150">
+                            <p class="font-semibold">Kruskal-Wallis H Test</p>
+                            <p class="text-xs opacity-80">For 2 or more groups</p>
+                        </div>
+                    </label>
+                     <label class="flex-1 text-center cursor-pointer">
+                        <input type="radio" name="testType" value="mann-whitney" class="sr-only peer">
+                        <div class="p-2 rounded-md peer-checked:bg-blue-600 peer-checked:text-white transition-colors duration-150">
+                            <p class="font-semibold">Mann-Whitney U Test</p>
+                            <p class="text-xs opacity-80">For exactly 2 groups</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="groupColumn" class="block text-sm font-medium text-gray-700">Grouping Variable (Independent)</label>
+                    <select id="groupColumn" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"></select>
+                </div>
+                <div>
+                    <label for="valueColumn" class="block text-sm font-medium text-gray-700">Dependent Variable(s) (Values)</label>
+                    <select id="valueColumn" multiple class="mt-1 block w-full border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md h-32"></select>
+                    <p class="text-xs text-gray-500 mt-1">Hold Ctrl (or Cmd on Mac) to select multiple.</p>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end">
+                <button id="calculateBtn" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-150 ease-in-out">
+                    Run Test
+                </button>
+            </div>
+        </div>
+        
+        <div id="loader" class="hidden my-8 justify-center items-center">
+            <div class="custom-loader"></div>
+        </div>
+        
+        <div id="resultsContainer" class="hidden mt-8">
+            <h2 id="resultsTitle" class="text-2xl font-bold text-gray-800 mb-4 text-center"></h2>
+            <div class="overflow-x-auto p-6 bg-gray-50 rounded-lg">
+                <table id="resultsTable" class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-100">
+                        <!-- Headers will be populated by JS -->
+                    </thead>
+                    <tbody id="resultsBody" class="bg-white divide-y divide-gray-200">
+                        <!-- Results will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div id="errorContainer" class="hidden mt-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg" role="alert">
+            <strong class="font-bold">Error:</strong>
+            <span class="block sm:inline" id="errorMessage"></span>
+        </div>
+
+    </div>
+
+    <script>
+        const uploadContainer = document.getElementById('uploadContainer');
+        const fileInput = document.getElementById('fileInput');
+        const configContainer = document.getElementById('configContainer');
+        const calculateBtn = document.getElementById('calculateBtn');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const errorContainer = document.getElementById('errorContainer');
+        const loader = document.getElementById('loader');
+        const toggleTableBtn = document.getElementById('toggleTableBtn');
+        const tablePreviewContainer = document.getElementById('tablePreviewContainer');
+        
+        let jsonData = [];
+
+        // --- Event Listeners ---
+        uploadContainer.addEventListener('click', () => fileInput.click());
+        uploadContainer.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadContainer.classList.add('border-blue-500', 'bg-blue-50');
+        });
+        uploadContainer.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            uploadContainer.classList.remove('border-blue-500', 'bg-blue-50');
+        });
+        uploadContainer.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadContainer.classList.remove('border-blue-500', 'bg-blue-50');
+            const files = e.dataTransfer.files;
+            if (files.length) {
+                handleFile(files[0]);
+            }
+        });
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        calculateBtn.addEventListener('click', runAnalysis);
+
+        toggleTableBtn.addEventListener('click', () => {
+            const isHidden = tablePreviewContainer.classList.toggle('hidden');
+            toggleTableBtn.textContent = isHidden ? 'Show Data' : 'Hide Data';
+        });
+
+        // --- Core Functions ---
+        function handleFile(file) {
+            resetUI();
+            document.getElementById('fileName').textContent = file.name;
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                try {
+                    const data = e.target.result;
+                    const workbook = XLSX.read(data, { type: 'binary' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+                    if (jsonData.length === 0) {
+                        showError("The uploaded file is empty or could not be read.");
+                        return;
+                    }
+                    
+                    displayTablePreview(jsonData);
+                    populateSelectors(Object.keys(jsonData[0]));
+                    configContainer.classList.remove('hidden');
+                } catch (err) {
+                    showError("Failed to process the file. Please ensure it's a valid CSV or XLSX file.");
+                    console.error(err);
+                }
+            };
+            
+            reader.onerror = function() {
+                showError("An error occurred while reading the file.");
+            };
+
+            reader.readAsBinaryString(file);
+        }
+
+        function populateSelectors(headers) {
+            const groupColumn = document.getElementById('groupColumn');
+            const valueColumn = document.getElementById('valueColumn');
+            groupColumn.innerHTML = '';
+            valueColumn.innerHTML = '';
+
+            headers.forEach(header => {
+                const option1 = document.createElement('option');
+                option1.value = header;
+                option1.textContent = header;
+                groupColumn.appendChild(option1);
+
+                const option2 = document.createElement('option');
+                option2.value = header;
+                option2.textContent = header;
+                valueColumn.appendChild(option2);
+            });
+            
+            if(headers.length > 1) {
+                groupColumn.selectedIndex = 0;
+                valueColumn.selectedIndex = 1;
+            }
+        }
+        
+        function runAnalysis() {
+            loader.style.display = 'flex';
+            resultsContainer.classList.add('hidden');
+            errorContainer.classList.add('hidden');
+
+            setTimeout(() => {
+                try {
+                    const testType = document.querySelector('input[name="testType"]:checked').value;
+                    const groupCol = document.getElementById('groupColumn').value;
+                    const valueColumnSelect = document.getElementById('valueColumn');
+                    const selectedValueCols = Array.from(valueColumnSelect.selectedOptions).map(opt => opt.value);
+
+                    if (selectedValueCols.length === 0) throw new Error("Please select at least one dependent variable.");
+                    if (selectedValueCols.includes(groupCol)) throw new Error("Grouping variable cannot be selected as a dependent variable.");
+                    
+                    const allResults = [];
+                    
+                    if (testType === 'kruskal-wallis') {
+                         const distinctGroups = new Set(jsonData.map(row => row[groupCol]).filter(group => group !== undefined && group !== ''));
+                         if (distinctGroups.size < 2) throw new Error(`Kruskal-Wallis requires at least 2 distinct groups. Found ${distinctGroups.size}.`);
+
+                        for (const valueCol of selectedValueCols) {
+                            const { groups, allValues } = preprocessData(groupCol, valueCol);
+                            if (Object.keys(groups).length < 2) continue;
+                            const result = calculateKruskalWallis(groups, allValues);
+                            allResults.push({ variable: valueCol, ...result });
+                        }
+                    } else if (testType === 'mann-whitney') {
+                        const { groups } = preprocessData(groupCol, selectedValueCols[0], false); // pre-process once to check groups
+                        const groupNames = Object.keys(groups);
+                        if(groupNames.length !== 2) throw new Error(`Mann-Whitney U test requires exactly 2 groups. Found ${groupNames.length}.`);
+
+                        for (const valueCol of selectedValueCols) {
+                            const { groups: groupsForVar } = preprocessData(groupCol, valueCol);
+                             if (Object.keys(groupsForVar).length !== 2) continue;
+                            const groupData = Object.values(groupsForVar);
+                            const result = calculateMannWhitneyU(groupData[0], groupData[1]);
+                            allResults.push({ variable: valueCol, ...result });
+                        }
+                    }
+                    
+                    if(allResults.length === 0) throw new Error("No valid data found for the selected variables. Check for non-numeric or missing values.");
+
+                    displayResults(allResults, testType);
+
+                } catch (err) {
+                    showError(err.message);
+                } finally {
+                    loader.style.display = 'none';
+                }
+            }, 500);
+        }
+
+        function preprocessData(groupCol, valueCol, checkValues = true) {
+            const groups = {};
+            const allValues = [];
+            
+            jsonData.forEach(row => {
+                const group = row[groupCol];
+                const value = checkValues ? parseFloat(row[valueCol]) : 1;
+
+                if (group !== undefined && group !== '' && (checkValues ? !isNaN(value) : true)) {
+                    if (!groups[group]) groups[group] = [];
+                    groups[group].push(value);
+                    if (checkValues) allValues.push({ value, group });
+                }
+            });
+
+            if (checkValues && allValues.length === 0) {
+                 throw new Error(`No valid numeric data found in '${valueCol}'.`);
+            }
+            return { groups, allValues };
+        }
+
+        function calculateKruskalWallis(groups, allValues) {
+            allValues.sort((a, b) => a.value - b.value);
+
+            let i = 0;
+            while (i < allValues.length) {
+                let j = i;
+                while (j < allValues.length - 1 && allValues[j].value === allValues[j + 1].value) j++;
+                const rank = (i + 1 + j + 1) / 2;
+                for (let k = i; k <= j; k++) allValues[k].rank = rank;
+                i = j + 1;
+            }
+
+            const rankSums = {};
+            const groupCounts = {};
+            Object.keys(groups).forEach(groupName => {
+                rankSums[groupName] = 0;
+                groupCounts[groupName] = groups[groupName].length;
+            });
+            allValues.forEach(item => { rankSums[item.group] += item.rank; });
+
+            const N = allValues.length;
+            const k = Object.keys(groups).length;
+
+            let h = (12 / (N * (N + 1))) * Object.keys(groups).reduce((sum, groupName) => sum + (Math.pow(rankSums[groupName], 2) / groupCounts[groupName]), 0) - 3 * (N + 1);
+
+            const tieCounts = {};
+            allValues.forEach(item => { tieCounts[item.value] = (tieCounts[item.value] || 0) + 1; });
+            const tieCorrection = 1 - Object.values(tieCounts).reduce((sum, t) => (t > 1) ? sum + (Math.pow(t, 3) - t) : sum, 0) / (Math.pow(N, 3) - N);
+            
+            if (tieCorrection !== 0) h /= tieCorrection;
+
+            const df = k - 1;
+            const pValue = 1 - jStat.chisquare.cdf(h, df);
+
+            return { h, df, pValue };
+        }
+
+        function calculateMannWhitneyU(group1, group2) {
+            const n1 = group1.length;
+            const n2 = group2.length;
+            const allValues = [
+                ...group1.map(val => ({ value: val, group: 1 })),
+                ...group2.map(val => ({ value: val, group: 2 }))
+            ];
+            
+            allValues.sort((a, b) => a.value - b.value);
+
+            let i = 0;
+            while (i < allValues.length) {
+                let j = i;
+                while (j < allValues.length - 1 && allValues[j].value === allValues[j + 1].value) j++;
+                const rank = (i + 1 + j + 1) / 2;
+                for (let k = i; k <= j; k++) allValues[k].rank = rank;
+                i = j + 1;
+            }
+
+            const R1 = allValues.filter(v => v.group === 1).reduce((sum, v) => sum + v.rank, 0);
+            
+            const U1 = R1 - (n1 * (n1 + 1)) / 2;
+            const U2 = n1 * n2 - U1;
+            const U = Math.min(U1, U2);
+
+            const mu = n1 * n2 / 2;
+            const sigma = Math.sqrt((n1 * n2 * (n1 + n2 + 1)) / 12);
+            
+            // Using a continuity correction
+            const z = (U - mu + 0.5) / sigma;
+            const pValue = 2 * jStat.normal.cdf(-Math.abs(z), 0, 1);
+
+            return { U, z, pValue };
+        }
+
+        function displayTablePreview(data) {
+            const table = document.getElementById('dataTable');
+            table.innerHTML = '';
+            if (!data || data.length === 0) return;
+            const headers = Object.keys(data[0]);
+            const thead = document.createElement('thead');
+            thead.className = 'bg-gray-50 sticky top-0';
+            const headerRow = document.createElement('tr');
+            headers.forEach(headerText => {
+                const th = document.createElement('th');
+                th.scope = 'col';
+                th.className = 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider';
+                th.textContent = headerText;
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            tbody.className = 'bg-white divide-y divide-gray-200';
+            const dataSubset = data.slice(0, 100);
+            dataSubset.forEach(rowData => {
+                const row = document.createElement('tr');
+                headers.forEach(header => {
+                    const td = document.createElement('td');
+                    td.className = 'px-6 py-4 whitespace-nowrap text-sm text-gray-700';
+                    let cellValue = rowData[header];
+                    if(typeof cellValue === 'number' && !Number.isInteger(cellValue)) cellValue = cellValue.toFixed(4);
+                    td.textContent = cellValue;
+                    row.appendChild(td);
+                });
+                tbody.appendChild(row);
+            });
+            table.appendChild(tbody);
+        }
+
+        function displayResults(results, testType) {
+            const table = document.getElementById('resultsTable');
+            const thead = table.querySelector('thead');
+            const tbody = table.querySelector('tbody');
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+
+            const headerRow = document.createElement('tr');
+            let headers = [];
+            document.getElementById('resultsTitle').textContent = testType === 'kruskal-wallis' ? 'Kruskal-Wallis Test Results' : 'Mann-Whitney U Test Results';
+            
+            if (testType === 'kruskal-wallis') {
+                headers = ['Dependent Variable', 'H statistic', 'df', 'P-value', 'Significance'];
+            } else {
+                headers = ['Dependent Variable', 'U statistic', 'Z-score', 'P-value', 'Significance'];
+            }
+
+            headers.forEach(text => {
+                const th = document.createElement('th');
+                th.scope = 'col';
+                th.className = 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider';
+                th.textContent = text;
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+            
+            results.forEach(result => {
+                const row = document.createElement('tr');
+                const isSignificant = result.pValue < 0.05;
+                const significanceHTML = `<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${isSignificant ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">${isSignificant ? 'Significant' : 'Not Significant'}</span>`;
+                
+                if (testType === 'kruskal-wallis') {
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${result.variable}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">${result.h.toFixed(4)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">${result.df}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">${result.pValue.toExponential(4)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">${significanceHTML}</td>`;
+                } else {
+                     row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${result.variable}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">${result.U.toFixed(1)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">${result.z.toFixed(4)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">${result.pValue.toExponential(4)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">${significanceHTML}</td>`;
+                }
+                tbody.appendChild(row);
+            });
+            resultsContainer.classList.remove('hidden');
+        }
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            errorContainer.classList.remove('hidden');
+            loader.style.display = 'none';
+        }
+        
+        function resetUI() {
+            configContainer.classList.add('hidden');
+            resultsContainer.classList.add('hidden');
+            errorContainer.classList.add('hidden');
+            loader.style.display = 'none';
+            tablePreviewContainer.classList.add('hidden');
+            document.getElementById('dataTable').innerHTML = '';
+            toggleTableBtn.textContent = 'Show Data';
+            if (document.getElementById('resultsBody')) {
+                document.getElementById('resultsBody').innerHTML = '';
+            }
+            jsonData = [];
+        }
+    </script>
+</body>
+</html>
