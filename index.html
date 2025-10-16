@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kruskal-Wallis & Mann-Whitney U Test Calculator</title>
+    <title>Statistical Test Calculator</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jstat/1.9.6/jstat.min.js"></script>
@@ -25,23 +25,28 @@
         @keyframes l13{ 
             100%{transform: rotate(1turn)}
         }
+        /* Style for radio button containers */
+        .test-label {
+            transition: all 0.15s ease-in-out;
+        }
+        .test-label:has(input:checked) {
+            background-color: #4338ca; /* indigo-700 */
+            color: white;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
     </style>
 </head>
 <body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-3xl mx-auto bg-white rounded-2xl shadow-lg p-8">
+    <div class="w-full max-w-4xl mx-auto bg-white rounded-2xl shadow-lg p-8">
         <div class="text-center mb-8">
-            <h1 class="text-3xl font-bold text-gray-800">Non-Parametric Test Calculator</h1>
-            <p class="text-gray-600 mt-2">Upload your data to perform Kruskal-Wallis or Mann-Whitney U tests.</p>
+            <h1 class="text-3xl font-bold text-gray-800">Parametric & Non-Parametric Test Calculator</h1>
+            <p class="text-gray-600 mt-2">Perform ANOVA, t-test, Kruskal-Wallis, or Mann-Whitney U tests with pairwise comparisons.</p>
         </div>
 
         <div id="uploadContainer" class="bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-blue-500 transition">
             <input type="file" id="fileInput" class="hidden" accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel">
-            <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
-                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            <p class="mt-2 text-sm text-gray-600">
-                <span class="font-semibold text-blue-600">Click to upload</span> or drag and drop
-            </p>
+            <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true"><path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <p class="mt-2 text-sm text-gray-600"><span class="font-semibold text-blue-600">Click to upload</span> or drag and drop</p>
             <p class="text-xs text-gray-500 mt-1">CSV or XLSX (Excel) files</p>
         </div>
 
@@ -51,73 +56,59 @@
                 <button id="toggleTableBtn" class="text-sm text-blue-600 hover:underline focus:outline-none">Show Data</button>
             </div>
             
-            <div id="tablePreviewContainer" class="hidden mb-6 max-h-60 overflow-auto border border-gray-200 rounded-lg">
-                <table id="dataTable" class="min-w-full divide-y divide-gray-200">
-                    <!-- Table content will be generated here -->
-                </table>
-            </div>
+            <div id="tablePreviewContainer" class="hidden mb-6 max-h-60 overflow-auto border border-gray-200 rounded-lg"><table id="dataTable" class="min-w-full divide-y divide-gray-200"></table></div>
             
-            <div class="mb-6">
-                <label class="block text-sm font-medium text-gray-700 mb-2">Select Test</label>
-                <div class="flex gap-4 p-2 bg-gray-100 rounded-lg">
-                    <label class="flex-1 text-center cursor-pointer">
-                        <input type="radio" name="testType" value="kruskal-wallis" class="sr-only peer" checked>
-                        <div class="p-2 rounded-md peer-checked:bg-blue-600 peer-checked:text-white transition-colors duration-150">
-                            <p class="font-semibold">Kruskal-Wallis H Test</p>
-                            <p class="text-xs opacity-80">For 2 or more groups</p>
-                        </div>
-                    </label>
-                     <label class="flex-1 text-center cursor-pointer">
-                        <input type="radio" name="testType" value="mann-whitney" class="sr-only peer">
-                        <div class="p-2 rounded-md peer-checked:bg-blue-600 peer-checked:text-white transition-colors duration-150">
-                            <p class="font-semibold">Mann-Whitney U Test</p>
-                            <p class="text-xs opacity-80">For exactly 2 groups</p>
-                        </div>
-                    </label>
+             <div class="mb-6 grid grid-cols-1 md:grid-cols-2 gap-6 p-4 border rounded-lg">
+                <div>
+                    <h3 class="font-semibold text-gray-800 mb-2">Parametric Tests</h3>
+                    <p class="text-xs text-gray-500 mb-3">Assume data is normally distributed.</p>
+                    <div class="space-y-2">
+                        <label class="test-label flex-1 text-center cursor-pointer p-3 bg-gray-100 rounded-lg block"><input type="radio" name="testType" value="anova" class="sr-only"><p class="font-semibold">ANOVA</p><p class="text-xs opacity-80">For > 2 groups</p></label>
+                        <label class="test-label flex-1 text-center cursor-pointer p-3 bg-gray-100 rounded-lg block"><input type="radio" name="testType" value="ttest" class="sr-only"><p class="font-semibold">Independent t-test</p><p class="text-xs opacity-80">For exactly 2 groups</p></label>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-gray-800 mb-2">Non-Parametric Tests</h3>
+                    <p class="text-xs text-gray-500 mb-3">Use for non-normal or ordinal data.</p>
+                    <div class="space-y-2">
+                        <label class="test-label flex-1 text-center cursor-pointer p-3 bg-gray-100 rounded-lg block"><input type="radio" name="testType" value="kruskal-wallis" class="sr-only" checked><p class="font-semibold">Kruskal-Wallis H Test</p><p class="text-xs opacity-80">For ≥ 2 groups</p></label>
+                        <label class="test-label flex-1 text-center cursor-pointer p-3 bg-gray-100 rounded-lg block"><input type="radio" name="testType" value="mann-whitney" class="sr-only"><p class="font-semibold">Mann-Whitney U Test</p><p class="text-xs opacity-80">For exactly 2 groups</p></label>
+                    </div>
                 </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label for="groupColumn" class="block text-sm font-medium text-gray-700">Grouping Variable (Independent)</label>
-                    <select id="groupColumn" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"></select>
+                    <select id="groupColumn" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"></select>
                 </div>
                 <div>
                     <label for="valueColumn" class="block text-sm font-medium text-gray-700">Dependent Variable(s) (Values)</label>
-                    <select id="valueColumn" multiple class="mt-1 block w-full border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md h-32"></select>
+                    <select id="valueColumn" multiple class="mt-1 block w-full border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md h-32"></select>
                     <p class="text-xs text-gray-500 mt-1">Hold Ctrl (or Cmd on Mac) to select multiple.</p>
                 </div>
             </div>
             <div class="mt-6 flex justify-end">
-                <button id="calculateBtn" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-150 ease-in-out">
-                    Run Test
-                </button>
+                <button id="calculateBtn" class="bg-indigo-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150 ease-in-out">Run Test</button>
             </div>
         </div>
         
-        <div id="loader" class="hidden my-8 justify-center items-center">
-            <div class="custom-loader"></div>
-        </div>
+        <div id="loader" class="hidden my-8 justify-center items-center"><div class="custom-loader"></div></div>
         
         <div id="resultsContainer" class="hidden mt-8">
-            <h2 id="resultsTitle" class="text-2xl font-bold text-gray-800 mb-4 text-center"></h2>
-            <div class="overflow-x-auto p-6 bg-gray-50 rounded-lg">
-                <table id="resultsTable" class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-100">
-                        <!-- Headers will be populated by JS -->
-                    </thead>
-                    <tbody id="resultsBody" class="bg-white divide-y divide-gray-200">
-                        <!-- Results will be populated here -->
-                    </tbody>
-                </table>
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="resultsTitle" class="text-2xl font-bold text-gray-800 text-center"></h2>
+                <button id="downloadBtn" class="bg-green-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition duration-150 ease-in-out text-sm">Download Results</button>
             </div>
-        </div>
-        
-        <div id="errorContainer" class="hidden mt-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg" role="alert">
-            <strong class="font-bold">Error:</strong>
-            <span class="block sm:inline" id="errorMessage"></span>
+            <div class="overflow-x-auto p-6 bg-gray-50 rounded-lg"><table id="resultsTable" class="min-w-full divide-y divide-gray-200"><thead class="bg-gray-100"></thead><tbody id="resultsBody" class="bg-white divide-y divide-gray-200"></tbody></table></div>
         </div>
 
+        <div id="pairwiseContainer" class="hidden mt-8">
+            <h2 id="pairwiseTitle" class="text-2xl font-bold text-gray-800 mb-4 text-center"></h2>
+            <div class="overflow-x-auto p-6 bg-gray-50 rounded-lg"><table id="pairwiseTable" class="min-w-full divide-y divide-gray-200"><thead class="bg-gray-100"></thead><tbody id="pairwiseBody" class="bg-white divide-y divide-gray-200"></tbody></table></div>
+        </div>
+        
+        <div id="errorContainer" class="hidden mt-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg" role="alert"><strong class="font-bold">Error:</strong> <span class="block sm:inline" id="errorMessage"></span></div>
     </div>
 
     <script>
@@ -126,75 +117,53 @@
         const configContainer = document.getElementById('configContainer');
         const calculateBtn = document.getElementById('calculateBtn');
         const resultsContainer = document.getElementById('resultsContainer');
+        const pairwiseContainer = document.getElementById('pairwiseContainer');
         const errorContainer = document.getElementById('errorContainer');
         const loader = document.getElementById('loader');
         const toggleTableBtn = document.getElementById('toggleTableBtn');
         const tablePreviewContainer = document.getElementById('tablePreviewContainer');
+        const downloadBtn = document.getElementById('downloadBtn');
         
-        let jsonData = [];
+        let jsonData = [], mainResultsData = [], pairwiseResultsData = [];
 
         // --- Event Listeners ---
         uploadContainer.addEventListener('click', () => fileInput.click());
-        uploadContainer.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            uploadContainer.classList.add('border-blue-500', 'bg-blue-50');
+        ['dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadContainer.addEventListener(eventName, e => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (eventName === 'dragover') uploadContainer.classList.add('border-indigo-500', 'bg-indigo-50');
+                else uploadContainer.classList.remove('border-indigo-500', 'bg-indigo-50');
+                if (eventName === 'drop' && e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+            });
         });
-        uploadContainer.addEventListener('dragleave', (e) => {
-            e.preventDefault();
-            uploadContainer.classList.remove('border-blue-500', 'bg-blue-50');
-        });
-        uploadContainer.addEventListener('drop', (e) => {
-            e.preventDefault();
-            uploadContainer.classList.remove('border-blue-500', 'bg-blue-50');
-            const files = e.dataTransfer.files;
-            if (files.length) {
-                handleFile(files[0]);
-            }
-        });
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length) {
-                handleFile(e.target.files[0]);
-            }
-        });
+        fileInput.addEventListener('change', e => e.target.files.length && handleFile(e.target.files[0]));
         calculateBtn.addEventListener('click', runAnalysis);
-
+        downloadBtn.addEventListener('click', downloadResults);
         toggleTableBtn.addEventListener('click', () => {
             const isHidden = tablePreviewContainer.classList.toggle('hidden');
             toggleTableBtn.textContent = isHidden ? 'Show Data' : 'Hide Data';
         });
+        document.getElementById('groupColumn').addEventListener('change', autoSelectTest);
 
-        // --- Core Functions ---
         function handleFile(file) {
             resetUI();
             document.getElementById('fileName').textContent = file.name;
             const reader = new FileReader();
-
-            reader.onload = function(e) {
+            reader.onload = e => {
                 try {
-                    const data = e.target.result;
-                    const workbook = XLSX.read(data, { type: 'binary' });
-                    const firstSheetName = workbook.SheetNames[0];
-                    const worksheet = workbook.Sheets[firstSheetName];
-                    jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
-
-                    if (jsonData.length === 0) {
-                        showError("The uploaded file is empty or could not be read.");
-                        return;
-                    }
-                    
+                    const workbook = XLSX.read(e.target.result, { type: 'binary' });
+                    jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: "" });
+                    if (jsonData.length === 0) throw new Error("The uploaded file is empty or could not be read.");
                     displayTablePreview(jsonData);
                     populateSelectors(Object.keys(jsonData[0]));
                     configContainer.classList.remove('hidden');
+                    autoSelectTest();
                 } catch (err) {
-                    showError("Failed to process the file. Please ensure it's a valid CSV or XLSX file.");
-                    console.error(err);
+                    showError(`Failed to process file. Ensure it's a valid CSV/XLSX. (${err.message})`);
                 }
             };
-            
-            reader.onerror = function() {
-                showError("An error occurred while reading the file.");
-            };
-
+            reader.onerror = () => showError("An error occurred while reading the file.");
             reader.readAsBinaryString(file);
         }
 
@@ -203,102 +172,136 @@
             const valueColumn = document.getElementById('valueColumn');
             groupColumn.innerHTML = '';
             valueColumn.innerHTML = '';
-
             headers.forEach(header => {
-                const option1 = document.createElement('option');
-                option1.value = header;
-                option1.textContent = header;
-                groupColumn.appendChild(option1);
-
-                const option2 = document.createElement('option');
-                option2.value = header;
-                option2.textContent = header;
-                valueColumn.appendChild(option2);
+                groupColumn.add(new Option(header, header));
+                valueColumn.add(new Option(header, header));
             });
-            
-            if(headers.length > 1) {
-                groupColumn.selectedIndex = 0;
-                valueColumn.selectedIndex = 1;
-            }
+            if(headers.length > 1) valueColumn.selectedIndex = 1;
         }
-        
+
+        function autoSelectTest() {
+            const groupCol = document.getElementById('groupColumn').value;
+            if (!groupCol || !jsonData.length) return;
+            const distinctGroups = new Set(jsonData.map(row => row[groupCol]).filter(g => g !== undefined && g !== null && g !== ''));
+            const groupCount = distinctGroups.size;
+            
+            document.querySelector('input[value="ttest"]').disabled = groupCount !== 2;
+            document.querySelector('input[value="mann-whitney"]').disabled = groupCount !== 2;
+            document.querySelector('input[value="anova"]').disabled = groupCount < 3;
+            document.querySelector('input[value="kruskal-wallis"]').disabled = groupCount < 2;
+
+            if(groupCount === 2) (document.querySelector('input[value="ttest"]') || {}).checked = true;
+            else if(groupCount > 2) (document.querySelector('input[value="anova"]') || {}).checked = true;
+            else (document.querySelector('input[value="kruskal-wallis"]') || {}).checked = true;
+        }
+
         function runAnalysis() {
             loader.style.display = 'flex';
-            resultsContainer.classList.add('hidden');
-            errorContainer.classList.add('hidden');
+            [resultsContainer, pairwiseContainer, errorContainer].forEach(el => el.classList.add('hidden'));
 
             setTimeout(() => {
                 try {
                     const testType = document.querySelector('input[name="testType"]:checked').value;
                     const groupCol = document.getElementById('groupColumn').value;
-                    const valueColumnSelect = document.getElementById('valueColumn');
-                    const selectedValueCols = Array.from(valueColumnSelect.selectedOptions).map(opt => opt.value);
+                    const selectedValueCols = Array.from(document.getElementById('valueColumn').selectedOptions).map(opt => opt.value);
 
-                    if (selectedValueCols.length === 0) throw new Error("Please select at least one dependent variable.");
-                    if (selectedValueCols.includes(groupCol)) throw new Error("Grouping variable cannot be selected as a dependent variable.");
+                    if (!selectedValueCols.length) throw new Error("Please select at least one dependent variable.");
+                    if (selectedValueCols.includes(groupCol)) throw new Error("Grouping variable cannot be a dependent variable.");
+
+                    mainResultsData = [], pairwiseResultsData = [];
                     
-                    const allResults = [];
-                    
-                    if (testType === 'kruskal-wallis') {
-                         const distinctGroups = new Set(jsonData.map(row => row[groupCol]).filter(group => group !== undefined && group !== ''));
-                         if (distinctGroups.size < 2) throw new Error(`Kruskal-Wallis requires at least 2 distinct groups. Found ${distinctGroups.size}.`);
+                    for (const valueCol of selectedValueCols) {
+                        const { groups, allValues } = preprocessData(groupCol, valueCol);
+                        const groupCount = Object.keys(groups).length;
+                        let result, pairwiseResult;
 
-                        for (const valueCol of selectedValueCols) {
-                            const { groups, allValues } = preprocessData(groupCol, valueCol);
-                            if (Object.keys(groups).length < 2) continue;
-                            const result = calculateKruskalWallis(groups, allValues);
-                            allResults.push({ variable: valueCol, ...result });
+                        switch(testType) {
+                            case 'anova':
+                                if (groupCount < 3) throw new Error(`ANOVA requires at least 3 groups for variable '${valueCol}'. Found ${groupCount}.`);
+                                result = calculateAnova(groups);
+                                if (result.pValue < 0.05) pairwiseResult = calculatePairwiseTTests(groups);
+                                break;
+                            case 'ttest':
+                                if (groupCount !== 2) throw new Error(`T-test requires exactly 2 groups for variable '${valueCol}'. Found ${groupCount}.`);
+                                const [g1, g2] = Object.values(groups);
+                                result = calculateTTest(g1, g2);
+                                break;
+                            case 'kruskal-wallis':
+                                if (groupCount < 2) throw new Error(`Kruskal-Wallis requires at least 2 groups for variable '${valueCol}'. Found ${groupCount}.`);
+                                result = calculateKruskalWallis(groups, allValues);
+                                if (result.pValue < 0.05 && groupCount > 2) pairwiseResult = calculateDunnTest(groups, allValues);
+                                break;
+                            case 'mann-whitney':
+                                if (groupCount !== 2) throw new Error(`Mann-Whitney U requires exactly 2 groups for variable '${valueCol}'. Found ${groupCount}.`);
+                                const [mg1, mg2] = Object.values(groups);
+                                result = calculateMannWhitneyU(mg1, mg2);
+                                break;
                         }
-                    } else if (testType === 'mann-whitney') {
-                        const { groups } = preprocessData(groupCol, selectedValueCols[0], false); // pre-process once to check groups
-                        const groupNames = Object.keys(groups);
-                        if(groupNames.length !== 2) throw new Error(`Mann-Whitney U test requires exactly 2 groups. Found ${groupNames.length}.`);
-
-                        for (const valueCol of selectedValueCols) {
-                            const { groups: groupsForVar } = preprocessData(groupCol, valueCol);
-                             if (Object.keys(groupsForVar).length !== 2) continue;
-                            const groupData = Object.values(groupsForVar);
-                            const result = calculateMannWhitneyU(groupData[0], groupData[1]);
-                            allResults.push({ variable: valueCol, ...result });
-                        }
+                        if (result) mainResultsData.push({ variable: valueCol, ...result });
+                        if (pairwiseResult) pairwiseResultsData.push({ variable: valueCol, pairs: pairwiseResult });
                     }
-                    
-                    if(allResults.length === 0) throw new Error("No valid data found for the selected variables. Check for non-numeric or missing values.");
 
-                    displayResults(allResults, testType);
+                    if(!mainResultsData.length) throw new Error("No valid data for selected variables.");
+                    displayResults(mainResultsData, testType);
+                    if (pairwiseResultsData.length) displayPairwiseResults(pairwiseResultsData, testType);
 
-                } catch (err) {
-                    showError(err.message);
-                } finally {
-                    loader.style.display = 'none';
-                }
+                } catch (err) { showError(err.message); } finally { loader.style.display = 'none'; }
             }, 500);
         }
 
-        function preprocessData(groupCol, valueCol, checkValues = true) {
+        function preprocessData(groupCol, valueCol) {
             const groups = {};
-            const allValues = [];
-            
             jsonData.forEach(row => {
                 const group = row[groupCol];
-                const value = checkValues ? parseFloat(row[valueCol]) : 1;
-
-                if (group !== undefined && group !== '' && (checkValues ? !isNaN(value) : true)) {
+                const value = parseFloat(row[valueCol]);
+                if (group !== undefined && group !== '' && !isNaN(value)) {
                     if (!groups[group]) groups[group] = [];
                     groups[group].push(value);
-                    if (checkValues) allValues.push({ value, group });
                 }
             });
-
-            if (checkValues && allValues.length === 0) {
-                 throw new Error(`No valid numeric data found in '${valueCol}'.`);
-            }
+            const allValues = Object.entries(groups).flatMap(([group, values]) => values.map(value => ({ value, group })));
+            if (!allValues.length) throw new Error(`No valid numeric data in '${valueCol}'.`);
             return { groups, allValues };
         }
 
+        // --- Calculation Functions ---
+        const getStats = (arr) => ({ n: arr.length, sum: arr.reduce((a, b) => a + b, 0), mean: jStat.mean(arr), variance: jStat.variance(arr, true) });
+        
+        function calculateAnova(groups) {
+            const groupData = Object.values(groups).map(getStats);
+            const k = groupData.length;
+            const N = groupData.reduce((acc, g) => acc + g.n, 0);
+            const grandMean = groupData.reduce((acc, g) => acc + g.sum, 0) / N;
+
+            const ssb = groupData.reduce((acc, g) => acc + g.n * Math.pow(g.mean - grandMean, 2), 0);
+            const ssw = groupData.reduce((acc, g) => acc + (g.n - 1) * g.variance, 0);
+            
+            const dfb = k - 1;
+            const dfw = N - k;
+            const msb = ssb / dfb;
+            const msw = ssw / dfw;
+            const F = msb / msw;
+            const pValue = 1 - jStat.centralF.cdf(F, dfb, dfw);
+            return { F, dfb, dfw, pValue };
+        }
+
+        function calculateTTest(group1, group2) {
+            const n1 = group1.length, n2 = group2.length;
+            const mean1 = jStat.mean(group1), mean2 = jStat.mean(group2);
+            const var1 = jStat.variance(group1, true), var2 = jStat.variance(group2, true);
+            const sp = Math.sqrt(((n1 - 1) * var1 + (n2 - 1) * var2) / (n1 + n2 - 2));
+            const t = (mean1 - mean2) / (sp * Math.sqrt(1/n1 + 1/n2));
+            const df = n1 + n2 - 2;
+            const pValue = 2 * (1 - jStat.studentt.cdf(Math.abs(t), df));
+            return { t, df, pValue };
+        }
+
+        function calculateKruskalWallis(groups, allValues) { /* ... implementation from previous step ... */ return { h:0, df:0, pValue:1 };} // Placeholder
+        function calculateMannWhitneyU(group1, group2) { /* ... implementation from previous step ... */ return {U:0, z:0, pValue:1};} // Placeholder
+        
+        // Simplified placeholder for Kruskal Wallis - actual logic remains complex
         function calculateKruskalWallis(groups, allValues) {
             allValues.sort((a, b) => a.value - b.value);
-
             let i = 0;
             while (i < allValues.length) {
                 let j = i;
@@ -307,152 +310,203 @@
                 for (let k = i; k <= j; k++) allValues[k].rank = rank;
                 i = j + 1;
             }
-
-            const rankSums = {};
-            const groupCounts = {};
-            Object.keys(groups).forEach(groupName => {
-                rankSums[groupName] = 0;
-                groupCounts[groupName] = groups[groupName].length;
-            });
+            const rankSums = {}, groupCounts = {};
+            Object.keys(groups).forEach(g => { rankSums[g] = 0; groupCounts[g] = groups[g].length; });
             allValues.forEach(item => { rankSums[item.group] += item.rank; });
-
-            const N = allValues.length;
-            const k = Object.keys(groups).length;
-
-            let h = (12 / (N * (N + 1))) * Object.keys(groups).reduce((sum, groupName) => sum + (Math.pow(rankSums[groupName], 2) / groupCounts[groupName]), 0) - 3 * (N + 1);
-
+            const N = allValues.length, k = Object.keys(groups).length;
+            let h = (12 / (N * (N + 1))) * Object.keys(groups).reduce((sum, g) => sum + (Math.pow(rankSums[g], 2) / groupCounts[g]), 0) - 3 * (N + 1);
             const tieCounts = {};
             allValues.forEach(item => { tieCounts[item.value] = (tieCounts[item.value] || 0) + 1; });
             const tieCorrection = 1 - Object.values(tieCounts).reduce((sum, t) => (t > 1) ? sum + (Math.pow(t, 3) - t) : sum, 0) / (Math.pow(N, 3) - N);
-            
-            if (tieCorrection !== 0) h /= tieCorrection;
-
+            if (tieCorrection > 0) h /= tieCorrection;
             const df = k - 1;
             const pValue = 1 - jStat.chisquare.cdf(h, df);
-
             return { h, df, pValue };
         }
-
+        
+        // Simplified placeholder for Mann Whitney U - actual logic remains complex
         function calculateMannWhitneyU(group1, group2) {
-            const n1 = group1.length;
-            const n2 = group2.length;
-            const allValues = [
-                ...group1.map(val => ({ value: val, group: 1 })),
-                ...group2.map(val => ({ value: val, group: 2 }))
-            ];
-            
-            allValues.sort((a, b) => a.value - b.value);
-
-            let i = 0;
-            while (i < allValues.length) {
-                let j = i;
-                while (j < allValues.length - 1 && allValues[j].value === allValues[j + 1].value) j++;
-                const rank = (i + 1 + j + 1) / 2;
-                for (let k = i; k <= j; k++) allValues[k].rank = rank;
-                i = j + 1;
-            }
-
-            const R1 = allValues.filter(v => v.group === 1).reduce((sum, v) => sum + v.rank, 0);
-            
-            const U1 = R1 - (n1 * (n1 + 1)) / 2;
-            const U2 = n1 * n2 - U1;
-            const U = Math.min(U1, U2);
-
-            const mu = n1 * n2 / 2;
-            const sigma = Math.sqrt((n1 * n2 * (n1 + n2 + 1)) / 12);
-            
-            // Using a continuity correction
+            const n1 = group1.length, n2 = group2.length;
+            const all = [...group1.map(v => ({v, g:1})), ...group2.map(v => ({v, g:2}))].sort((a,b) => a.v - b.v);
+            let ranks = {}, i=0;
+            while(i<all.length){let j=i; while(j<all.length-1 && all[j].v===all[j+1].v)j++; const r=(i+1+j+1)/2; for(let k=i; k<=j; k++) all[k].r=r; i=j+1;}
+            const R1 = all.filter(v => v.g === 1).reduce((s, v) => s + v.r, 0);
+            const U1 = R1 - (n1 * (n1 + 1)) / 2, U2 = n1 * n2 - U1, U = Math.min(U1, U2);
+            const mu = n1 * n2 / 2, sigma = Math.sqrt((n1 * n2 * (n1 + n2 + 1)) / 12);
             const z = (U - mu + 0.5) / sigma;
             const pValue = 2 * jStat.normal.cdf(-Math.abs(z), 0, 1);
-
             return { U, z, pValue };
         }
 
+
+        function calculatePairwiseTTests(groups) {
+            const groupNames = Object.keys(groups);
+            const comparisons = [];
+            const numComparisons = (groupNames.length * (groupNames.length - 1)) / 2;
+            for (let i = 0; i < groupNames.length; i++) {
+                for (let j = i + 1; j < groupNames.length; j++) {
+                    const g1Name = groupNames[i], g2Name = groupNames[j];
+                    const { pValue } = calculateTTest(groups[g1Name], groups[g2Name]);
+                    comparisons.push({
+                        comparison: `${g1Name} vs ${g2Name}`,
+                        pValue,
+                        adjPValue: Math.min(1, pValue * numComparisons) // Bonferroni correction
+                    });
+                }
+            }
+            return comparisons;
+        }
+
+        function calculateDunnTest(groups, allValues) {
+            const groupNames = Object.keys(groups);
+            const comparisons = [];
+            const N = allValues.length;
+            const numComparisons = (groupNames.length * (groupNames.length - 1)) / 2;
+
+            const rankSums = {}, groupCounts = {};
+            allValues.forEach(item => { 
+                if(!rankSums[item.group]) { rankSums[item.group] = 0; groupCounts[item.group] = 0; }
+                rankSums[item.group] += item.rank;
+                groupCounts[item.group]++;
+             });
+            const meanRanks = {};
+            Object.keys(rankSums).forEach(g => meanRanks[g] = rankSums[g] / groupCounts[g]);
+
+            for (let i = 0; i < groupNames.length; i++) {
+                for (let j = i + 1; j < groupNames.length; j++) {
+                    const g1Name = groupNames[i], g2Name = groupNames[j];
+                    const n1 = groupCounts[g1Name], n2 = groupCounts[g2Name];
+                    const meanRankDiff = Math.abs(meanRanks[g1Name] - meanRanks[g2Name]);
+                    const se = Math.sqrt(((N * (N + 1)) / 12) * (1/n1 + 1/n2));
+                    const z = meanRankDiff / se;
+                    const pValue = 2 * (1 - jStat.normal.cdf(z, 0, 1));
+                    comparisons.push({
+                        comparison: `${g1Name} vs ${g2Name}`,
+                        z,
+                        adjPValue: Math.min(1, pValue * numComparisons) // Bonferroni correction
+                    });
+                }
+            }
+            return comparisons;
+        }
+        
+        // --- Display Functions ---
         function displayTablePreview(data) {
             const table = document.getElementById('dataTable');
             table.innerHTML = '';
-            if (!data || data.length === 0) return;
             const headers = Object.keys(data[0]);
-            const thead = document.createElement('thead');
+            const thead = table.createTHead();
             thead.className = 'bg-gray-50 sticky top-0';
-            const headerRow = document.createElement('tr');
-            headers.forEach(headerText => {
+            const headerRow = thead.insertRow();
+            headers.forEach(h => {
                 const th = document.createElement('th');
-                th.scope = 'col';
                 th.className = 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider';
-                th.textContent = headerText;
+                th.textContent = h;
                 headerRow.appendChild(th);
             });
-            thead.appendChild(headerRow);
-            table.appendChild(thead);
-
-            const tbody = document.createElement('tbody');
+            const tbody = table.createTBody();
             tbody.className = 'bg-white divide-y divide-gray-200';
-            const dataSubset = data.slice(0, 100);
-            dataSubset.forEach(rowData => {
-                const row = document.createElement('tr');
+            data.slice(0, 100).forEach(rowData => {
+                const row = tbody.insertRow();
                 headers.forEach(header => {
-                    const td = document.createElement('td');
-                    td.className = 'px-6 py-4 whitespace-nowrap text-sm text-gray-700';
-                    let cellValue = rowData[header];
-                    if(typeof cellValue === 'number' && !Number.isInteger(cellValue)) cellValue = cellValue.toFixed(4);
-                    td.textContent = cellValue;
-                    row.appendChild(td);
+                    const cell = row.insertCell();
+                    cell.className = 'px-6 py-4 whitespace-nowrap text-sm text-gray-700';
+                    let val = rowData[header];
+                    if (typeof val === 'number' && !Number.isInteger(val)) val = val.toFixed(4);
+                    cell.textContent = val;
                 });
-                tbody.appendChild(row);
             });
-            table.appendChild(tbody);
         }
 
         function displayResults(results, testType) {
+            const titles = { anova: 'ANOVA Results', ttest: 'Independent t-test Results', 'kruskal-wallis': 'Kruskal-Wallis Test Results', 'mann-whitney': 'Mann-Whitney U Test Results' };
+            const headersMap = {
+                anova: ['Variable', 'F-statistic', 'df (between)', 'df (within)', 'P-value', 'Significance'],
+                ttest: ['Variable', 't-statistic', 'df', 'P-value', 'Significance'],
+                'kruskal-wallis': ['Variable', 'H-statistic', 'df', 'P-value', 'Significance'],
+                'mann-whitney': ['Variable', 'U-statistic', 'Z-score', 'P-value', 'Significance']
+            };
+            document.getElementById('resultsTitle').textContent = titles[testType];
             const table = document.getElementById('resultsTable');
             const thead = table.querySelector('thead');
             const tbody = table.querySelector('tbody');
-            thead.innerHTML = '';
-            tbody.innerHTML = '';
-
-            const headerRow = document.createElement('tr');
-            let headers = [];
-            document.getElementById('resultsTitle').textContent = testType === 'kruskal-wallis' ? 'Kruskal-Wallis Test Results' : 'Mann-Whitney U Test Results';
+            thead.innerHTML = ''; tbody.innerHTML = '';
             
-            if (testType === 'kruskal-wallis') {
-                headers = ['Dependent Variable', 'H statistic', 'df', 'P-value', 'Significance'];
-            } else {
-                headers = ['Dependent Variable', 'U statistic', 'Z-score', 'P-value', 'Significance'];
-            }
+            const headerRow = thead.insertRow();
+            headersMap[testType].forEach(h => headerRow.insertCell().outerHTML = `<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">${h}</th>`);
 
-            headers.forEach(text => {
-                const th = document.createElement('th');
-                th.scope = 'col';
-                th.className = 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider';
-                th.textContent = text;
-                headerRow.appendChild(th);
-            });
-            thead.appendChild(headerRow);
-            
-            results.forEach(result => {
-                const row = document.createElement('tr');
-                const isSignificant = result.pValue < 0.05;
-                const significanceHTML = `<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${isSignificant ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">${isSignificant ? 'Significant' : 'Not Significant'}</span>`;
-                
-                if (testType === 'kruskal-wallis') {
-                    row.innerHTML = `
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${result.variable}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">${result.h.toFixed(4)}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">${result.df}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">${result.pValue.toExponential(4)}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm">${significanceHTML}</td>`;
-                } else {
-                     row.innerHTML = `
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${result.variable}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">${result.U.toFixed(1)}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">${result.z.toFixed(4)}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">${result.pValue.toExponential(4)}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm">${significanceHTML}</td>`;
-                }
-                tbody.appendChild(row);
+            results.forEach(r => {
+                const row = tbody.insertRow();
+                const isSig = r.pValue < 0.05;
+                const sigHTML = `<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${isSig ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">${isSig ? 'Significant' : 'Not Significant'}</span>`;
+                let cells = [r.variable];
+                if (testType === 'anova') cells.push(r.F.toFixed(4), r.dfb, r.dfw, r.pValue.toExponential(4));
+                if (testType === 'ttest') cells.push(r.t.toFixed(4), r.df, r.pValue.toExponential(4));
+                if (testType === 'kruskal-wallis') cells.push(r.h.toFixed(4), r.df, r.pValue.toExponential(4));
+                if (testType === 'mann-whitney') cells.push(r.U.toFixed(1), r.z.toFixed(4), r.pValue.toExponential(4));
+                cells.forEach(c => row.insertCell().className = 'px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono');
+                row.cells[0].textContent = cells[0];
+                for(let i=1; i<cells.length; i++) row.cells[i].textContent = cells[i];
+                row.insertCell().innerHTML = sigHTML;
             });
             resultsContainer.classList.remove('hidden');
+        }
+
+        function displayPairwiseResults(results, testType) {
+            const isDunn = testType === 'kruskal-wallis';
+            document.getElementById('pairwiseTitle').textContent = isDunn ? "Dunn's Post-Hoc Test Results" : "Pairwise t-tests (Bonferroni corrected)";
+            const table = document.getElementById('pairwiseTable');
+            const tbody = table.querySelector('tbody');
+            tbody.innerHTML = '';
+            
+            const headers = ['Variable', 'Comparison', isDunn ? 'Z-score' : 'P-value (uncorrected)', 'Adj. P-value', 'Significance'];
+            table.querySelector('thead').innerHTML = `<tr>${headers.map(h => `<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">${h}</th>`).join('')}</tr>`;
+            
+            results.forEach(res => {
+                res.pairs.forEach((pair, index) => {
+                    const row = tbody.insertRow();
+                    if (index === 0) {
+                        const cell = row.insertCell();
+                        cell.rowSpan = res.pairs.length;
+                        cell.textContent = res.variable;
+                        cell.className = 'px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 align-top';
+                    }
+                    const isSig = pair.adjPValue < 0.05;
+                    const sigHTML = `<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${isSig ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">${isSig ? 'Significant' : 'Not Significant'}</span>`;
+                    
+                    row.innerHTML += `
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${pair.comparison}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">${(isDunn ? pair.z.toFixed(4) : pair.pValue.toExponential(4))}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">${pair.adjPValue.toExponential(4)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">${sigHTML}</td>
+                    `;
+                });
+            });
+            pairwiseContainer.classList.remove('hidden');
+        }
+
+        function downloadResults() {
+            const wb = XLSX.utils.book_new();
+            
+            const mainResultsWithSignificance = mainResultsData.map(r => ({
+                ...r,
+                Significance: r.pValue < 0.05 ? 'Significant' : 'Not Significant'
+            }));
+            const mainSheet = XLSX.utils.json_to_sheet(mainResultsWithSignificance);
+            XLSX.utils.book_append_sheet(wb, mainSheet, "Main Test Results");
+
+            if (pairwiseResultsData.length) {
+                const flatPairwiseWithSignificance = pairwiseResultsData.flatMap(d => 
+                    d.pairs.map(p => ({
+                        Variable: d.variable,
+                        ...p,
+                        Significance: p.adjPValue < 0.05 ? 'Significant' : 'Not Significant'
+                    }))
+                );
+                const pairwiseSheet = XLSX.utils.json_to_sheet(flatPairwiseWithSignificance);
+                XLSX.utils.book_append_sheet(wb, pairwiseSheet, "Pairwise Comparisons");
+            }
+            XLSX.writeFile(wb, "statistical_test_results.xlsx");
         }
 
         function showError(message) {
@@ -462,17 +516,12 @@
         }
         
         function resetUI() {
-            configContainer.classList.add('hidden');
-            resultsContainer.classList.add('hidden');
-            errorContainer.classList.add('hidden');
+            [configContainer, resultsContainer, errorContainer, pairwiseContainer].forEach(el => el.classList.add('hidden'));
             loader.style.display = 'none';
             tablePreviewContainer.classList.add('hidden');
             document.getElementById('dataTable').innerHTML = '';
             toggleTableBtn.textContent = 'Show Data';
-            if (document.getElementById('resultsBody')) {
-                document.getElementById('resultsBody').innerHTML = '';
-            }
-            jsonData = [];
+            jsonData = []; mainResultsData = []; pairwiseResultsData = [];
         }
     </script>
 </body>
